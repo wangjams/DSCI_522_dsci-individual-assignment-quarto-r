@@ -1,0 +1,63 @@
+# Runs the script, renders the report and publishes it on GitHub Pages.
+
+# The name you see in the Actions tab
+name: Publish report
+
+# When the workflow runs
+on:
+  # on every push to the main branch
+  push:
+    branches: [main]
+  # by hand: Actions tab > Publish report > Run workflow
+  workflow_dispatch:
+
+# What the workflow is allowed to do
+permissions:
+  contents: read     # read the files in your repository
+  pages: write       # publish to GitHub Pages
+  id-token: write    # prove to GitHub Pages that this workflow is the one publishing
+
+jobs:
+  # Job 1: make the report
+  build:
+    # a fresh Linux computer at GitHub
+    runs-on: ubuntu-latest
+    # run the steps below inside this image, so GitHub has the packages you have
+    # (the same image as in docker-compose.yml)
+    container: skysheng7/dsci_522_dsci-individual-assignment-quarto-r:sha-512d931
+    steps:
+      # copy your repository onto that computer
+      - uses: actions/checkout@v7
+
+      # the same command you ran in RStudio
+      - name: Make the figures and table
+        run: |
+          Rscript scripts/generate_figures.R \
+            --input_dir="data/00030067-eng.csv" --out_dir="results"
+
+      # embed-resources:true packs figures and styling into the one HTML file.
+      # It is copied to _site/index.html, because GitHub Pages opens index.html first.
+      - name: Render the report into one HTML file
+        run: |
+          quarto render reports/qmd_example.qmd --to html -M embed-resources:true
+          mkdir -p _site
+          cp reports/qmd_example.html _site/index.html
+
+      # save the _site folder, so job 2 (on another computer) can use it
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  # Job 2: put the report online
+  deploy:
+    # wait for job 1, and only run if it worked
+    needs: build
+    runs-on: ubuntu-latest
+    # show the link to your report on the run's page
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # publish the folder saved by job 1; the id lets the url line above find the link
+      - id: deployment
+        uses: actions/deploy-pages@v5
