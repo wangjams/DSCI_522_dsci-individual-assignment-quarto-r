@@ -1,0 +1,6 @@
+# Makes this repository a Quarto project, with the repository folder as its root.
+# The report can then use files anywhere in the repository (like ../results/),
+# which the PDF (made with Typst) needs to find the figures.
+project:
+  render:
+    - reports/qmd_example.qmd

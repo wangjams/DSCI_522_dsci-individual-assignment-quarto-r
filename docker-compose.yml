@@ -1,0 +1,17 @@
+services:
+  # RStudio in your browser at http://localhost:8787
+  # (username: rstudio, password: password)
+  rstudio:
+    # The GitHub Actions workflow writes the newest image tag here.
+    image: skysheng7/dsci_522_dsci-individual-assignment-quarto-r:sha-512d931
+    ports:
+      - "8787:8787"
+    volumes:
+      # your repository folder shows up as RStudio's home folder
+      - .:/home/rstudio
+    environment:
+      PASSWORD: password
+    deploy:
+      resources:
+        limits:
+          memory: 5G
